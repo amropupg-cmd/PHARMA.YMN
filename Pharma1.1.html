@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PharmaQuiz — Final Amboss Pro (90/10 Split)</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f6f8;min-height:100vh;color:#333}
+.topbar{background:white;border-bottom:1px solid #e0e0e0;padding:0 1.5rem;display:flex;align-items:center;height:60px;position:sticky;top:0;z-index:100;gap:12px}
+.logo{font-size:18px;font-weight:700;color:#185FA5}
+.badge{margin-left:auto;font-size:11px;padding:5px 12px;border-radius:100px;background:#e8f0fe;color:#185FA5;font-weight:600}
+.wrap{max-width:850px;margin:0 auto;padding:2rem 1rem}
+
+/* Navigation */
+.nav{display:flex;gap:5px;margin-bottom:1.5rem;background:white;border:1px solid #e0e0e0;border-radius:12px;padding:6px}
+.nav button{flex:1;padding:12px;border:none;border-radius:8px;font-size:14px;cursor:pointer;background:transparent;color:#666;font-family:inherit;font-weight:600}
+.nav button.active{background:#185FA5;color:white}
+.screen{display:none}.screen.active{display:block}
+
+/* Setup Card */
+.card{background:white;border:1px solid #e0e0e0;border-radius:12px;padding:2rem;margin-bottom:1.5rem;box-shadow:0 2px 10px rgba(0,0,0,0.02)}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-bottom:1.5rem}
+.subj-select, input, textarea{width:100%;padding:12px;border:1px solid #ccc;border-radius:8px;font-family:inherit;font-size:14px;outline:none}
+.btn-main{background:#185FA5;color:white;border:none;border-radius:8px;padding:16px;font-size:16px;font-weight:600;cursor:pointer;width:100%}
+.btn-main:hover{background:#144c85}
+.upload-zone{border:2px dashed #ccc;border-radius:12px;padding:2.5rem 1rem;text-align:center;cursor:pointer;margin-bottom:1.5rem;display:block}
+.upload-zone:hover{border-color:#185FA5;background:#f8fbff}
+
+/* Amboss UI */
+.amboss-box{border:1px solid #e37e25;background:white;padding:20px;box-shadow:0 4px 12px rgba(0,0,0,0.05)}
+.a-hdr{display:flex;justify-content:space-between;align-items:center;padding-bottom:15px}
+.a-timer{width:45px;height:45px;border:1px solid #e37e25;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#e37e25;font-size:13px;font-weight:bold}
+.a-circ{width:38px;height:38px;border-radius:50%;border:1px solid #888;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:500;color:#555;cursor:pointer;background:white;transition:0.2s}
+.a-circ.sel{background:#e0e0e0;color:#333;border-color:#555}
+.a-circ.cor{background:#4CAF50;color:white;border-color:#4CAF50}
+.a-circ.wrg{background:#F44336;color:white;border-color:#F44336}
+.a-circ.dis{cursor:default; pointer-events: none;}
+
+.a-prog-wrap{height:4px;background:#e0e0e0;margin:0 -20px 15px -20px;position:relative}
+.a-prog-fill{height:100%;background:#666;width:0%;transition:0.3s;position:relative}
+.a-prog-handle{position:absolute;right:-12px;top:-10px;background:white;border:1px solid #aaa;font-size:11px;padding:2px 5px;color:#e37e25}
+
+.a-meta{display:flex;justify-content:space-between;font-size:12px;color:#666;margin-bottom:20px}
+.a-body{display:flex;gap:20px}
+.a-qtext{font-size:18px;line-height:1.5;margin-bottom:20px}
+.a-opt{display:flex;align-items:center;padding:12px 15px;border:1px solid #dcdcdc;border-radius:8px;margin-bottom:10px;cursor:pointer;transition:0.2s}
+.a-opt:hover:not(.dis){background:#f9f9f9;border-color:#185FA5}
+.a-opt.sel{background:#f4f9ff;border-color:#185FA5}
+.a-opt.cor{background:#F1F8E9;border-color:#4CAF50}
+.a-opt.wrg{background:#FFEBEE;border-color:#F44336}
+.a-opt.dis{cursor:default; pointer-events: none;}
+
+/* Marker Tool */
+.marker{width:22px;height:22px;border-radius:50%;border:1px solid #aaa;margin-left:auto;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:bold;color:transparent;background:white;cursor:pointer; pointer-events: auto;}
+.marker.s1{background:#4CAF50;border-color:#4CAF50;color:white}
+.marker.s2{background:#F44336;border-color:#F44336;color:white}
+.marker.s3{background:#FFC107;border-color:#FFC107;color:white}
+
+.expl{background:#f4f9ff;border-radius:8px;padding:1.2rem;margin-top:20px;font-size:14px;border-left:4px solid #185FA5;display:none}
+.expl.show{display:block}
+
+/* Stats UI */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px;margin-bottom:20px}
+.stat-card{background:white;padding:1.5rem;border-radius:12px;border:1px solid #e0e0e0;text-align:center}
+.stat-card label{font-size:11px;color:#888;text-transform:uppercase;display:block;margin-bottom:5px}
+.stat-card span{font-size:26px;font-weight:800;color:#185FA5}
+.chart-box{height:250px;margin-top:20px}
+.subj-row{margin-bottom:12px}
+.subj-bar{height:8px;background:#eef0f2;border-radius:10px;overflow:hidden;margin-top:4px}
+.subj-fill{height:100%;background:#185FA5;transition:0.5s}
+
+/* Loader */
+.ldbox{text-align:center;padding:4rem 1rem}
+.spin{width:40px;height:40px;border:3px solid #e0e0e0;border-top-color:#e37e25;border-radius:50%;animation:sp 1s linear infinite;margin:0 auto 1.5rem}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">PharmaQuiz</div>
+  <div class="badge">Session Aktiv ✓</div>
+</div>
+
+<div class="wrap">
+  <div class="nav" id="mainNav">
+    <button class="active" onclick="gotoTab('upload')">Hochladen</button>
+    <button onclick="gotoTab('quiz')">Quiz</button>
+    <button onclick="gotoTab('stats')">Statistiken</button>
+  </div>
+
+  <div id="s-upload" class="screen active">
+    <div class="card">
+        <div class="grid-2">
+            <div>
+                <label style="font-weight:bold; font-size:14px;">🔑 Gemini API Key:</label>
+                <input type="password" id="apikey" placeholder="AIzaSy..." style="margin-bottom:1.5rem; margin-top:5px;">
+            </div>
+            <div>
+                <label style="font-weight:bold; font-size:14px; color:#185FA5;">🤖 KI-Modell:</label>
+                <select id="model-sel" class="subj-select" style="margin-top:5px; border-color:#185FA5;">
+                    <option value="gemini-2.5-flash">Gemini 2.5 Flash (Standard)</option>
+                    <option value="gemini-2.0-flash">Gemini 2.0 Flash (Alternative)</option>
+                    <option value="gemini-1.5-pro-latest">Gemini Pro (Langsam aber sehr schlau)</option>
+                </select>
+            </div>
+        </div>
+        
+        <label class="upload-zone" for="fileIn">
+            <div style="font-size:30px">📄</div>
+            <p>PDFs oder Bilder auswählen (Mehrere möglich)</p>
+            <div id="fname" style="font-size:12px; color:#185FA5; margin-top:5px"></div>
+        </label>
+        <input type="file" id="fileIn" accept=".pdf,image/*" multiple onchange="handleFile(this)" style="display:none;">
+
+        <div class="grid-2">
+            <div>
+                <label>Fachgebiet:</label>
+                <select id="subject-sel" class="subj-select" onchange="checkCustomSubj(this.value)">
+                    <option value="AFL">AFL</option>
+                    <option value="Bio">Bio</option>
+                    <option value="Chemie">Chemie</option>
+                    <option value="Physiologie">Physiologie</option>
+                    <option value="Physik">Physik</option>
+                    <option value="custom">+ Eigene...</option>
+                </select>
+                <input type="text" id="custom-subj" placeholder="Name..." style="display:none; margin-top:8px">
+            </div>
+            <div>
+                <label>Anzahl:</label>
+                <select id="qcount-sel" class="subj-select">
+                    <option value="5">5</option><option value="10">10</option><option value="20">20</option>
+                </select>
+            </div>
+        </div>
+        <button class="btn-main" onclick="generate()">Prüfung erstellen</button>
+    </div>
+  </div>
+
+  <div id="s-quiz" class="screen">
+      <div id="qload" style="display:none" class="ldbox card"><div class="spin"></div><p>Generiere Fragen aus deinem Material...</p></div>
+      
+      <div id="qmain" style="display:none">
+          <div class="amboss-box">
+              <div class="a-hdr">
+                  <div class="a-timer" id="tmr">01:30</div>
+                  <div style="display:flex; gap:8px; align-items:center; margin: 0 auto;">
+                      <div class="a-circ arrow" onclick="prevQ()" style="border:none">◁</div>
+                      <div id="top-letters" style="display:flex; gap:6px"></div>
+                      <div class="a-circ arrow" onclick="nextQ()" style="border:none">▷</div>
+                  </div>
+                  <div style="width:45px"></div> 
+              </div>
+              
+              <div class="a-prog-wrap"><div class="a-prog-fill" id="pfill"><div class="a-prog-handle" id="phandle">1</div></div></div>
+              
+              <div class="a-meta">
+                  <span>Simulation 2026</span>
+                  <span id="meta-subj">Materie</span>
+                  <span id="meta-cnt">1/5</span>
+              </div>
+
+              <div class="a-body">
+                  <div style="font-size:22px; font-weight:bold; margin-right:15px" id="qnum">1</div>
+                  <div style="flex:1">
+                      <div class="a-qtext" id="qtext">Lade Frage...</div>
+                      <ul id="qstmts" style="list-style:none; margin-bottom:20px"></ul>
+                      <ul id="opts" style="list-style:none"></ul>
+                      <div class="expl" id="expl"></div>
+                  </div>
+              </div>
+          </div>
+      </div>
+
+      <div id="qres" style="display:none" class="card" style="text-align:center">
+          <h2 style="margin-bottom:1rem">Ergebnis</h2>
+          <p id="restxt" style="font-size:1.2rem; margin-bottom:1.5rem"></p>
+          <button class="btn-main" onclick="gotoTab('stats')">Statistiken ansehen</button>
+      </div>
+  </div>
+
+  <div id="s-stats" class="screen">
+      <div class="stats-grid">
+          <div class="stat-card"><label>Beantwortet</label><span id="stot">0</span></div>
+          <div class="stat-card"><label>Richtig %</label><span id="spct">0%</span></div>
+          <div class="stat-card"><label>Tage Streak</label><span id="sstr">0</span></div>
+      </div>
+      <div class="card">
+          <h3>Lernverlauf</h3>
+          <div class="chart-box"><canvas id="mainChart"></canvas></div>
+      </div>
+      <div class="card">
+          <h3>Fachspezifische Leistung</h3>
+          <div id="subject-list" style="margin-top:15px"></div>
+      </div>
+      <button onclick="clearStats()" style="width:100%; border:none; color:#999; cursor:pointer; background:none">Statistiken zurücksetzen</button>
+  </div>
+</div>
+
+<script>
+let apiKey = localStorage.getItem('pq_key') || '';
+let questions = [], curQ = 0, score = 0, timerId = null, timeLeft = 90;
+let answered = false, uploadedFiles = [], currentSubj = "";
+let selectedOption = -1; 
+let statsData = JSON.parse(localStorage.getItem('pq_v6_stats') || '{"history":[], "subjects":{}}');
+let myChart = null;
+
+if(apiKey) document.getElementById('apikey').value = apiKey;
+
+function gotoTab(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('s-' + id).classList.add('active');
+    document.querySelectorAll('.nav button').forEach((b,i) => b.classList.toggle('active', ['upload','quiz','stats'][i] === id));
+    if(id === 'stats') renderStats();
+}
+
+function checkCustomSubj(v) { document.getElementById('custom-subj').style.display = (v === 'custom') ? 'block' : 'none'; }
+
+async function handleFile(inp) {
+    uploadedFiles = [];
+    if(inp.files.length === 0) return;
+    document.getElementById('fname').textContent = inp.files.length + " Datei(en) ausgewählt";
+    
+    for(let f of inp.files) {
+        let base64 = await toBase64(f);
+        uploadedFiles.push({ inlineData: { mimeType: f.type, data: base64 } });
+    }
+}
+
+function toBase64(file) {
+    return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(',')[1]);
+        reader.readAsDataURL(file);
+    });
+}
+
+function toggleMark(e) {
+    e.stopPropagation();
+    let cur = parseInt(e.target.dataset.state || '0');
+    cur = (cur + 1) % 4;
+    e.target.dataset.state = cur;
+    e.target.className = 'marker s' + cur;
+    e.target.innerText = cur === 1 ? '✓' : (cur === 2 ? '✗' : (cur === 3 ? '?' : ''));
+}
+
+async function generate() {
+    apiKey = document.getElementById('apikey').value.trim();
+    if(!apiKey || uploadedFiles.length === 0) { alert("Bitte API Key und mindestens eine Datei auswählen!"); return; }
+    localStorage.setItem('pq_key', apiKey);
+    
+    const selectedModel = document.getElementById('model-sel').value;
+    let s = document.getElementById('subject-sel').value;
+    currentSubj = (s === 'custom') ? document.getElementById('custom-subj').value : s;
+    const count = document.getElementById('qcount-sel').value;
+
+    questions = [];
+    curQ = 0; score = 0;
+    clearInterval(timerId);
+    document.getElementById('qres').style.display = 'none';
+    document.getElementById('qload').style.display = 'block';
+    document.getElementById('qmain').style.display = 'none';
+    gotoTab('quiz');
+
+    try {
+        const schema = '{"questions":[{"text":"string","statements":["string"],"options":["string"],"correct":[0],"explanation":"string"}]}';
+        const prompt = `Du bist ein Medizin-Prüfungsgenerator. Fach: ${currentSubj}. Erstelle exakt ${count} MC-Fragen NUR aus den bereitgestellten Dokumenten. 
+        WICHTIGE REGELN FÜR DIE FRAGEFORMATE:
+        1. Mix: Erstelle ca. 90% der Fragen als "Kombinationsfragen" (Gib 4 nummerierte Aussagen im Feld "statements" und mache die 5 Optionen zu Kombinationen wie 'Nur 1 und 2'). Erstelle ca. 10% als einfache Single-Choice-Fragen (ohne Aussagen, nur 5 direkte Antwortmöglichkeiten).
+        2. Es gibt bei ALLEN Fragen IMMER exakt 5 Antwortmöglichkeiten in "options" (A, B, C, D, E).
+        3. Genau EINE einzige dieser 5 Optionen ist die finale richtige Antwort.
+        4. "correct" MUSS ein Array mit exakt EINEM einzigen Index (0 bis 4) sein, z.B. [2].
+        5. Mische normale Fragen und Negativfragen. Markiere das Wort NICHT zwingend fett (<b>NICHT</b>).
+        Antworte NUR mit JSON: ${schema}`;
+
+        let parts = [...uploadedFiles, { text: prompt }];
+
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent?key=${apiKey}`;
+        const res = await fetch(url, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                contents: [{ parts: parts }],
+                generationConfig: { temperature: 0.2, responseMimeType: "application/json" }
+            })
+        });
+
+        const data = await res.json();
+        if(data.error) throw new Error(data.error.message);
+        
+        const textResponse = data.candidates[0].content.parts[0].text;
+        const parsed = JSON.parse(textResponse);
+        questions = parsed.questions || [];
+        
+        if(questions.length > 0) {
+            document.getElementById('qload').style.display = 'none';
+            document.getElementById('qmain').style.display = 'block';
+            loadQ();
+        } else { throw new Error("Keine Fragen generiert."); }
+    } catch(e) {
+        document.getElementById('qload').style.display = 'none';
+        alert("Fehler: " + e.message);
+        gotoTab('upload');
+    }
+}
+
+function loadQ() {
+    if(!questions || curQ >= questions.length || !questions[curQ]) return;
+    const q = questions[curQ];
+    answered = false;
+    selectedOption = -1; 
+    
+    document.getElementById('qnum').textContent = curQ + 1;
+    document.getElementById('meta-cnt').textContent = (curQ + 1) + '/' + questions.length;
+    document.getElementById('meta-subj').textContent = currentSubj;
+    
+    document.getElementById('qtext').innerHTML = q.text;
+    
+    document.getElementById('pfill').style.width = ((curQ + 1)/questions.length * 100) + '%';
+    document.getElementById('phandle').textContent = curQ + 1;
+
+    const topL = document.getElementById('top-letters'); topL.innerHTML = '';
+    const L = ['A','B','C','D','E'];
+    for(let i=0; i<q.options.length; i++){
+        const c = document.createElement('div'); c.className = 'a-circ'; c.textContent = L[i];
+        c.onclick = () => selectAndSubmit(i); topL.appendChild(c);
+    }
+
+    const st = document.getElementById('qstmts'); st.innerHTML = '';
+    if(q.statements && q.statements.length > 0 && q.statements[0] !== ""){
+        q.statements.forEach((s,i) => {
+            const li = document.createElement('li'); li.style.display="flex"; li.style.marginBottom="10px";
+            li.innerHTML = `<span style="font-weight:bold; color:#185FA5; margin-right:15px">${i+1}.</span><span style="flex:1">${s}</span><div class="marker" onclick="toggleMark(event)"></div>`;
+            st.appendChild(li);
+        });
+    }
+
+    const od = document.getElementById('opts'); od.innerHTML = '';
+    (q.options||[]).forEach((o,i) => {
+        const li = document.createElement('li'); li.className = 'a-opt';
+        li.innerHTML = `<span style="margin-right:15px">(${L[i]})</span><span style="flex:1">${o}</span><div class="marker" onclick="toggleMark(event)"></div>`;
+        li.onclick = () => selectAndSubmit(i); od.appendChild(li);
+    });
+
+    document.getElementById('expl').className = 'expl';
+    clearInterval(timerId); timeLeft = 90; tick();
+    timerId = setInterval(() => { timeLeft--; tick(); if(timeLeft<=0) { answered=true; showResult(); } }, 1000);
+}
+
+function tick() { document.getElementById('tmr').textContent = Math.floor(timeLeft/60) + ':' + (timeLeft%60<10?'0':'') + timeLeft%60; }
+
+function selectAndSubmit(idx) {
+    if(answered) return; 
+    selectedOption = idx;
+    answered = true;
+    showResult();
+}
+
+function showResult() {
+    clearInterval(timerId);
+    
+    const q = questions[curQ];
+    const topCs = document.getElementById('top-letters').children;
+    const opts = document.querySelectorAll('.a-opt');
+
+    const correctIdx = Array.isArray(q.correct) ? q.correct[0] : parseInt(q.correct);
+
+    if(selectedOption === correctIdx) {
+        score++;
+    }
+    
+    for(let i=0; i<q.options.length; i++) {
+        topCs[i].classList.add('dis');
+        opts[i].classList.add('dis');
+        
+        if(i === correctIdx) {
+            topCs[i].classList.add('cor');
+            opts[i].classList.add('cor');
+        } else if(i === selectedOption) {
+            topCs[i].classList.add('wrg');
+            opts[i].classList.add('wrg');
+        }
+    }
+
+    document.getElementById('expl').innerHTML = `<b>Erklärung:</b><br>${q.explanation || ''}`;
+    document.getElementById('expl').className = 'expl show';
+}
+
+function prevQ() { if(curQ > 0) { curQ--; loadQ(); } }
+
+function nextQ() { 
+    if(curQ < questions.length - 1) {
+        curQ++;
+        loadQ();
+    } else {
+        finishQuiz();
+    }
+}
+
+function finishQuiz() {
+    clearInterval(timerId);
+    const date = new Date().toISOString().split('T')[0];
+    statsData.history.push({ date, score, total: questions.length, subject: currentSubj });
+    if(!statsData.subjects[currentSubj]) statsData.subjects[currentSubj] = { correct: 0, total: 0 };
+    statsData.subjects[currentSubj].correct += score;
+    statsData.subjects[currentSubj].total += questions.length;
+    localStorage.setItem('pq_v6_stats', JSON.stringify(statsData));
+    
+    document.getElementById('qmain').style.display = 'none';
+    document.getElementById('qres').style.display = 'block';
+    document.getElementById('restxt').textContent = `Ergebnis: ${score} von ${questions.length} richtig.`;
+}
+
+function renderStats() {
+    const totalQ = statsData.history.reduce((a, b) => a + b.total, 0);
+    const totalC = statsData.history.reduce((a, b) => a + b.score, 0);
+    document.getElementById('stot').textContent = totalQ;
+    document.getElementById('spct').textContent = totalQ > 0 ? Math.round(totalC/totalQ*100)+"%" : "0%";
+    
+    const dates = [...new Set(statsData.history.map(h => h.date))];
+    document.getElementById('sstr').textContent = dates.length;
+
+    const list = document.getElementById('subject-list'); list.innerHTML = '';
+    for(let s in statsData.subjects) {
+        const d = statsData.subjects[s];
+        const pct = Math.round(d.correct / d.total * 100);
+        list.innerHTML += `<div class="subj-row"><div>${s} (${pct}%)</div><div class="subj-bar"><div class="subj-fill" style="width:${pct}%"></div></div></div>`;
+    }
+    renderChart();
+}
+
+function renderChart() {
+    const ctx = document.getElementById('mainChart').getContext('2d');
+    if(myChart) myChart.destroy();
+    const last7 = Array.from({length:7}, (_,i) => {
+        const d = new Date(); d.setDate(d.getDate() - i);
+        return d.toISOString().split('T')[0];
+    }).reverse();
+    const data = last7.map(d => statsData.history.filter(h => h.date === d).reduce((a,b)=>a+b.score, 0));
+    myChart = new Chart(ctx, {
+        type: 'line',
+        data: { labels: last7.map(d => d.split('-').slice(1).reverse().join('.')), datasets: [{ label:'Score', data:data, borderColor:'#185FA5', tension:0.4, fill:true, backgroundColor:'rgba(24,95,165,0.1)' }] },
+        options: { maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}} }
+    });
+}
+
+function clearStats() { if(confirm("Löschen?")) { localStorage.removeItem('pq_v6_stats'); statsData={history:[], subjects:{}}; renderStats(); } }
+</script>
+</body>
+</html>
